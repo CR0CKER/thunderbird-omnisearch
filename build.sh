@@ -11,9 +11,17 @@
 # Why the stamp: the built .xpi is whatever branch happened to be checked out at
 # the time, and a stale one looks identical to a fresh one. That cost real
 # debugging once — a fix was "tested" against a build that predated it. The
-# stamp makes the mismatch visible in the filename and in Thunderbird's add-on
-# list. It degrades to the clean name outside a git checkout, so building from a
-# source archive (as an ATN reviewer does) still works.
+# stamp makes the mismatch visible in the filename. It degrades to the clean
+# name outside a git checkout, so building from a source archive (as an ATN
+# reviewer does) still works.
+#
+# Development builds also get a fourth version part inside the .xpi
+# (0.9.0 -> 0.9.0.<minutes since 2026-01-01>), so each one is NEWER than the
+# installed copy. Thunderbird would not install a file carrying the version
+# already installed over it, and removing the add-on first deletes its stored
+# index, which then rebuilds from scratch. A newer version installs as an update
+# and keeps the index. manifest.json in the repo is never modified; release
+# builds keep the plain version.
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -43,8 +51,31 @@ XPI="thunderbird-omnisearch-${VERSION}${STAMP}.xpi"
 
 rm -f thunderbird-omnisearch-*.xpi
 
+# The manifest that goes into the .xpi: the repo's own, or for a development
+# build a copy with the fourth version part (see the header).
+STAGE=$(mktemp -d)
+trap 'rm -rf -- "$STAGE"' EXIT
+if [ -n "$STAMP" ]; then
+  # 1767225600 = 2026-01-01T00:00Z; a constant, because `date -d` is GNU-only
+  # and the build also runs on macOS.
+  DEV_PART=$(( ($(date -u +%s) - 1767225600) / 60 ))
+  DEV_VERSION="${VERSION}.${DEV_PART}"
+  # POSIX awk, not GNU sed's 0,/re/ address (macOS sed has no such thing):
+  # rewrite only the first "version" key, the manifest's own.
+  awk -v v="$DEV_VERSION" '
+    !done && /"version"[[:space:]]*:/ {
+      sub(/"version"[[:space:]]*:[[:space:]]*"[^"]*"/, "\"version\": \"" v "\"")
+      done = 1
+    }
+    { print }
+  ' manifest.json > "$STAGE/manifest.json"
+  grep -q "\"version\": \"${DEV_VERSION}\"" "$STAGE/manifest.json" ||
+    { echo "build.sh: could not stamp the dev version into manifest.json" >&2; exit 1; }
+else
+  cp manifest.json "$STAGE/manifest.json"
+fi
+
 zip -r -q -X "$XPI" \
-  manifest.json \
   background.js \
   lib \
   ui \
@@ -53,8 +84,9 @@ zip -r -q -X "$XPI" \
   README.md \
   LICENSE \
   -x "*.DS_Store" "*.map" "icons/omnisearch-128.png" "lib/VENDOR.md"
+(cd "$STAGE" && zip -q -X "$OLDPWD/$XPI" manifest.json)
 
 echo "Built $XPI"
 if [ -n "$STAMP" ]; then
-  echo "  development build — run './build.sh --release' for the release artifact"
+  echo "  development build, version ${DEV_VERSION} — run './build.sh --release' for the release artifact"
 fi
