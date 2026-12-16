@@ -20,14 +20,16 @@
         <button id="clear" class="clear" type="button" title="Clear search" hidden>&times;</button>
       </div>
       <div class="actions">
-        <!-- Result order (issue #26). A native <select> so its list opens as a
-             native menu the small toolbar popup cannot clip; the choice is
-             remembered (storage.local "searchSort", see search.js). -->
-        <select id="sort" class="sort-pill" title="Sort results" aria-label="Sort results">
-          <option value="relevance">Relevance</option>
-          <option value="newest">Newest first</option>
-          <option value="oldest">Oldest first</option>
-        </select>
+        <!-- Result order (issue #26). A segmented toggle, not a <select>: the
+             select's list is drawn by Thunderbird outside the page, showed a
+             scrollbar for three options, and hid the choices behind a click.
+             Native radios give arrow-key and screen-reader behaviour for free.
+             The choice is remembered (storage.local "searchSort", search.js). -->
+        <div id="sort" class="sort-toggle" role="radiogroup" aria-label="Sort results">
+          <label title="Most relevant first"><input type="radio" name="sort" value="relevance" checked /><span>Relevance</span></label>
+          <label title="Newest first"><input type="radio" name="sort" value="newest" /><span>Newest</span></label>
+          <label title="Oldest first"><input type="radio" name="sort" value="oldest" /><span>Oldest</span></label>
+        </div>
         <button id="settings" class="icon-btn" type="button" title="OmniSearch settings">
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
             <path fill="currentColor" d="M15 7h-1.1c-.1-.5-.3-1-.5-1.4l.8-.8c.4-.4.4-1 0-1.4l-.7-.7c-.4-.4-1-.4-1.4 0l-.8.8c-.4-.2-.9-.4-1.4-.5V1c0-.6-.4-1-1-1H7c-.6 0-1 .4-1 1v1.1c-.5.1-1 .3-1.4.5l-.8-.8c-.4-.4-1-.4-1.4 0l-.7.7c-.4.4-.4 1 0 1.4l.8.8c-.2.4-.4.9-.5 1.4H1c-.6 0-1 .4-1 1v1c0 .6.4 1 1 1h1.1c.1.5.3 1 .5 1.4l-.8.8c-.4.4-.4 1 0 1.4l.7.7c.4.4 1 .4 1.4 0l.8-.8c.4.2.9.4 1.4.5V15c0 .6.4 1 1 1h1c.6 0 1-.4 1-1v-1.1c.5-.1 1-.3 1.4-.5l.8.8c.4.4 1 .4 1.4 0l.7-.7c.4-.4.4-1 0-1.4l-.8-.8c.2-.4.4-.9.5-1.4H15c.6 0 1-.4 1-1V8c0-.6-.4-1-1-1zM8 11c-1.7 0-3-1.3-3-3s1.3-3 3-3 3 1.3 3 3-1.3 3-3 3z"/>
