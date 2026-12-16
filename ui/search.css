@@ -97,8 +97,9 @@ button {
 }
 button:hover { background: var(--hover); }
 
-/* Result-order pill (issue #26). Matches the buttons beside it and stays no
-   taller than the search field, so the header — and with it the centered
+/* Result-order pill (issue #26). 12px like the filter chips below (13px stood
+   out against them). As tall as the settings button and no taller than the
+   search field, so the header — and with it the centered
    window's opening height (MODAL_MIN_H) — does not grow. color-scheme makes the
    native drop-down list follow dark mode. A non-default order is marked by an
    accent ring, not accent text (AccentColor text has no guaranteed contrast)
@@ -107,7 +108,7 @@ button:hover { background: var(--hover); }
   height: 36px;
   padding: 0 10px;
   font: inherit;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--fg);
   background: var(--bg);
   border: 1px solid var(--border);
