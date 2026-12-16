@@ -65,7 +65,9 @@ header {
   border: 1px solid var(--border);
   border-radius: 999px;
 }
-#q:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+/* Focus: a 1px accent border only (the field's own border recoloured), no
+   extra outline ring. */
+#q:focus { outline: none; border-color: var(--accent); }
 #q:disabled { opacity: 0.6; cursor: progress; }
 /* Hide the native search-cancel button; we provide our own. */
 #q::-webkit-search-cancel-button { display: none; }
