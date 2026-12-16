@@ -14,7 +14,8 @@ Changelog tracking begins at the 0.4.x series; for earlier history see the git l
   A menu beside the search box switches between Relevance (the default),
   Newest first and Oldest first. Date orders show the same matches re-ordered,
   so the match count never changes; equal dates keep their relevance order and
-  undated mail goes last. The choice is remembered. Inspired by seifer7's
+  undated mail goes last. The choice is remembered. The centered search
+  window's empty state is a little taller, so the menu's list fits. Inspired by seifer7's
   [#24](https://github.com/CR0CKER/thunderbird-omnisearch/pull/24).
 
 ## [0.9.0] - 2026-08-19

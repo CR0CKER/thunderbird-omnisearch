@@ -87,13 +87,21 @@
     if (!isModal || modalWinId == null) return;
     if (userSizedWindow) return; // their window, their height
     const maxContent = Math.min(560, Math.round((screen.availHeight || 900) * 0.7));
-    const content = Math.min(naturalContentHeight(maxContent), maxContent);
     const chrome = Math.max(0, window.outerHeight - window.innerHeight);
     // Grow to fit content (header on open, then results), floored so the window
     // never shrinks below its opening size. The loading hint is the field
     // placeholder (not a height-changing banner), so the empty/loading state
     // doesn't grow-then-shrink — that was the original flicker.
-    const target = Math.max(modalMinHeight, content + chrome + 2);
+    //
+    // The content area is also floored (OmniWindowFit.MIN_CONTENT_H) so the
+    // sort dropdown's list, which Thunderbird keeps inside the window, has room
+    // to show all its options — see lib/window-fit.js for the measurements.
+    const target = OmniWindowFit.targetHeight({
+      content: naturalContentHeight(maxContent),
+      chrome,
+      minOuter: modalMinHeight,
+      maxContent,
+    });
     if (Math.abs(target - window.outerHeight) <= 4) return; // ignore sub-pixel churn
     // Only change height — the window grows straight down from its anchored
     // position (set in background.js for the expanded height). We never move the
