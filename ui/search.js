@@ -27,7 +27,12 @@
   // compositor may not have applied the requested open height yet when this runs;
   // a 0/stale read there would collapse the floor and let the empty state resize
   // on open — the flicker. See window-positioning notes.
-  const MODAL_MIN_H = 140;
+  //
+  // 180, not the old 140: Thunderbird keeps a <select>'s list inside the
+  // window, and at 140 the sort dropdown had ~49px below it, so its three
+  // options showed as two rows plus a scrollbar (confirmed 2026-12-16: the same
+  // dropdown listed all three once results made the window taller).
+  const MODAL_MIN_H = 180;
   let modalMinHeight = 0;
 
   // Resize the window to fit its content (header + results), capped, so it grows
