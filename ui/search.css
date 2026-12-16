@@ -109,9 +109,9 @@ button:hover { background: var(--hover); }
    out against them). As tall as the settings button and no taller than the
    search field, so the header — and with it the centered
    window's opening height (MODAL_MIN_H) — does not grow. color-scheme makes the
-   native drop-down list follow dark mode. A non-default order is marked by an
-   accent ring, not accent text (AccentColor text has no guaranteed contrast)
-   and never bold/italic, which would widen it and shift the header. */
+   native drop-down list follow dark mode. No accent marking for a non-default
+   order: only the search field shows as active (its focus border); the pill's
+   label already names the order. */
 .sort-pill {
   height: 36px;
   padding: 0 10px;
@@ -126,7 +126,6 @@ button:hover { background: var(--hover); }
 }
 .sort-pill:hover { background: var(--hover); }
 .sort-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.sort-pill.active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 
 .icon-btn {
   display: flex;

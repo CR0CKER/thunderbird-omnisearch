@@ -148,11 +148,6 @@
   // already uses the remembered order instead of flashing relevance first.
   const SORT_KEY = 'searchSort';
   const SORTS = ['relevance', 'newest', 'oldest']; // OmniEngine.SORTS, worker-side
-  function syncSortUi() {
-    // Tinted when not the default, so a date order is noticeable at a glance —
-    // the list otherwise looks the same whichever order produced it.
-    sortEl.classList.toggle('active', sortEl.value !== SORTS[0]);
-  }
   const sortReady = (async () => {
     try {
       const stored = (await messenger.storage.local.get(SORT_KEY))[SORT_KEY];
@@ -160,7 +155,6 @@
     } catch (e) {
       // Unreadable storage: stay on relevance rather than block searching.
     }
-    syncSortUi();
   })();
 
   function fmtDate(ms) {
@@ -777,9 +771,15 @@
   // A new order re-runs the search from the top (offset 0): renderResults
   // replaces the list, count and paging state together, so no page of the old
   // order survives under the new one.
+  //
+  // The choice is saved as the default for every later session, and focus goes
+  // back to the search field: picking an order is a side trip, typing is the
+  // main task, and only the field should look active.
   sortEl.addEventListener('change', () => {
-    syncSortUi();
-    messenger.storage.local.set({ [SORT_KEY]: sortEl.value }).catch(() => {});
+    messenger.storage.local.set({ [SORT_KEY]: sortEl.value }).catch((e) => {
+      console.error('[OmniSearch] could not save the sort order:', e);
+    });
+    queryInput.focus();
     void runSearch();
   });
 
