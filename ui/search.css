@@ -50,14 +50,20 @@ header {
 }
 
 .search-box { position: relative; flex: 1; display: flex; }
+/* Pill-shaped like the sort dropdown and settings button beside it. The
+   extra left padding keeps the text and caret off the rounded end. Same 36px
+   height as the dropdown and button, so the header reads as one row. */
 #q {
   flex: 1;
-  padding: 10px 34px 10px 12px;
-  font-size: 15px;
+  height: 36px;
+  padding: 0 36px 0 16px;
+  /* Body size, like the result subjects: what you type reads the same as what
+     it finds. */
+  font-size: 14px;
   color: var(--fg);
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 999px;
 }
 #q:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
 #q:disabled { opacity: 0.6; cursor: progress; }
@@ -66,7 +72,7 @@ header {
 
 .clear {
   position: absolute;
-  right: 6px;
+  right: 9px; /* inside the field's rounded end */
   top: 50%;
   transform: translateY(-50%);
   display: flex;
