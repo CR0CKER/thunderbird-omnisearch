@@ -97,39 +97,27 @@ button {
 }
 button:hover { background: var(--hover); }
 
-/* Result-order toggle (issue #26): three segments in one pill, 12px like the
-   filter chips below. No taller than the settings button, so the header — and
-   with it the centered window's opening height (MODAL_MIN_H) — does not grow.
-   The selected segment is marked by its fill, never bold/italic, which would
-   change its width and shift the header when switching. */
-.sort-toggle {
-  display: inline-flex;
-  flex: none;
-  padding: 2px;
+/* Result-order pill (issue #26). Matches the buttons beside it and stays no
+   taller than the search field, so the header — and with it the centered
+   window's opening height (MODAL_MIN_H) — does not grow. color-scheme makes the
+   native drop-down list follow dark mode. A non-default order is marked by an
+   accent ring, not accent text (AccentColor text has no guaranteed contrast)
+   and never bold/italic, which would widen it and shift the header. */
+.sort-pill {
+  height: 36px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--fg);
+  background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 999px;
-}
-.sort-toggle label { position: relative; display: flex; cursor: pointer; }
-/* The radio stays in the page (focusable, announced, arrow keys move the
-   choice) but invisible; its span is what is drawn. */
-.sort-toggle input {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  opacity: 0;
+  border-radius: 18px;
+  color-scheme: light dark;
   cursor: pointer;
 }
-.sort-toggle span {
-  padding: 0 10px;
-  font-size: 12px;
-  line-height: 26px;
-  color: var(--muted);
-  border-radius: 999px;
-  white-space: nowrap;
-}
-.sort-toggle label:hover span { color: var(--fg); }
-.sort-toggle input:checked + span { background: var(--chip-bg); color: var(--fg); }
-.sort-toggle input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sort-pill:hover { background: var(--hover); }
+.sort-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sort-pill.active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 
 .icon-btn {
   display: flex;

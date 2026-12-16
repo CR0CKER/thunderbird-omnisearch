@@ -140,18 +140,19 @@
   // already uses the remembered order instead of flashing relevance first.
   const SORT_KEY = 'searchSort';
   const SORTS = ['relevance', 'newest', 'oldest']; // OmniEngine.SORTS, worker-side
-  function currentSort() {
-    const checked = sortEl.querySelector('input:checked');
-    return checked ? checked.value : SORTS[0];
+  function syncSortUi() {
+    // Tinted when not the default, so a date order is noticeable at a glance —
+    // the list otherwise looks the same whichever order produced it.
+    sortEl.classList.toggle('active', sortEl.value !== SORTS[0]);
   }
   const sortReady = (async () => {
     try {
       const stored = (await messenger.storage.local.get(SORT_KEY))[SORT_KEY];
-      const radio = SORTS.includes(stored) && sortEl.querySelector(`input[value="${stored}"]`);
-      if (radio) radio.checked = true;
+      if (SORTS.includes(stored)) sortEl.value = stored;
     } catch (e) {
       // Unreadable storage: stay on relevance rather than block searching.
     }
+    syncSortUi();
   })();
 
   function fmtDate(ms) {
@@ -638,7 +639,7 @@
     if (page.loading || !page.hasMore || page.query == null) return;
     // The field has already moved on; the debounced search is about to replace
     // this list wholesale, so paging it now would only append the wrong rows.
-    if (queryInput.value !== page.query || currentSort() !== page.sort) return;
+    if (queryInput.value !== page.query || sortEl.value !== page.sort) return;
     page.loading = true;
     const seq = searchSeq; // a newer keystroke invalidates this page
     renderResultsFooter();
@@ -687,7 +688,7 @@
     await sortReady;
     if (seq !== searchSeq) return;
     const query = queryInput.value;
-    const sort = currentSort();
+    const sort = sortEl.value;
     let reply;
     try {
       reply = await send({ type: 'search', query, sort, limit: PAGE_SIZE, offset: 0 });
@@ -768,9 +769,9 @@
   // A new order re-runs the search from the top (offset 0): renderResults
   // replaces the list, count and paging state together, so no page of the old
   // order survives under the new one.
-  // `change` bubbles up from whichever radio was picked (click or arrow keys).
   sortEl.addEventListener('change', () => {
-    messenger.storage.local.set({ [SORT_KEY]: currentSort() }).catch(() => {});
+    syncSortUi();
+    messenger.storage.local.set({ [SORT_KEY]: sortEl.value }).catch(() => {});
     void runSearch();
   });
 

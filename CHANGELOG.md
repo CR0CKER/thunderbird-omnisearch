@@ -11,7 +11,7 @@ Changelog tracking begins at the 0.4.x series; for earlier history see the git l
 ### Added
 
 - **Sort results by date** ([#26](https://github.com/CR0CKER/thunderbird-omnisearch/issues/26)).
-  A toggle beside the search box switches between Relevance (the default),
+  A menu beside the search box switches between Relevance (the default),
   Newest first and Oldest first. Date orders show the same matches re-ordered,
   so the match count never changes; equal dates keep their relevance order and
   undated mail goes last. The choice is remembered. Inspired by seifer7's
