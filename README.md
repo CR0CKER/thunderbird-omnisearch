@@ -29,6 +29,15 @@ quietly go missing from search.
 - Searches as you type, matching partial words ("invo" finds "invoice").
 - Searches mail that Thunderbird's own search misses.
 
+**Sort by date when you want to**
+
+The menu next to the search box switches the order of the results between
+**Relevance** (the default, ranked as described above), **Newest first** and
+**Oldest first**. The date orders show exactly the same matches, just
+re-ordered, so the match count stays the same. Mail with the same date keeps its
+relevance order, and mail without a readable date goes last. OmniSearch
+remembers your choice the next time you open the search.
+
 **Narrow a search by date or sender**
 
 Add filters to any search, or use them on their own:

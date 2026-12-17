@@ -524,3 +524,91 @@ test('search: a rejected date still reports a zero total alongside the error', (
   assert.equal(r.total, 0);
   assert.equal(r.hasMore, false);
 });
+
+// ---------------------------------------------------------------------------
+// Sort order — relevance (default), newest first, oldest first
+//
+// Sorting is a VIEW over rank()'s relevance list, not a second ranking: the
+// same hits, re-ordered, so the count never changes between modes (issue #26).
+// order() must return a copy: the worker caches the relevance list and derives
+// every sorted view from it, so an in-place sort would corrupt the cache.
+// ---------------------------------------------------------------------------
+
+const rec = (id, date, score) => ({ id, date, score });
+
+test('order: newest puts the most recent mail first', () => {
+  const ranked = [rec('old', NOW - days(30), 9), rec('new', NOW, 1), rec('mid', NOW - days(5), 5)];
+  assert.deepEqual(ids(OmniEngine.order(ranked, 'newest')), ['new', 'mid', 'old']);
+});
+
+test('order: oldest puts the earliest mail first', () => {
+  const ranked = [rec('old', NOW - days(30), 1), rec('new', NOW, 9), rec('mid', NOW - days(5), 5)];
+  assert.deepEqual(ids(OmniEngine.order(ranked, 'oldest')), ['old', 'mid', 'new']);
+});
+
+test('order: equal dates fall back to relevance score, in both directions', () => {
+  const ranked = [rec('weak', NOW, 1), rec('strong', NOW, 9)];
+  assert.deepEqual(ids(OmniEngine.order(ranked, 'newest')), ['strong', 'weak']);
+  assert.deepEqual(ids(OmniEngine.order(ranked, 'oldest')), ['strong', 'weak']);
+});
+
+test('order: undated mail goes last in both directions, never first under oldest', () => {
+  // date 0 = unparseable header. Sorting it as 1970 would put it at the top of
+  // "Oldest first" — garbage heading the list the user asked for.
+  const ranked = [rec('undated', 0, 9), rec('a', NOW - days(2), 1), rec('b', NOW, 1)];
+  assert.deepEqual(ids(OmniEngine.order(ranked, 'newest')), ['b', 'a', 'undated']);
+  assert.deepEqual(ids(OmniEngine.order(ranked, 'oldest')), ['a', 'b', 'undated']);
+});
+
+test('order: relevance, missing or unknown sort returns the ranked list unchanged', () => {
+  const ranked = [rec('x', 0, 1), rec('y', NOW, 9)];
+  for (const sort of ['relevance', undefined, null, '', 'subject', '__proto__']) {
+    assert.equal(OmniEngine.order(ranked, sort), ranked, `sort=${String(sort)}`);
+  }
+});
+
+test('order: never mutates the ranked list it is given', () => {
+  // Each direction checked on its own: newest-then-oldest would sort an
+  // in-place mutation straight back to the original order and hide it.
+  for (const sort of ['newest', 'oldest']) {
+    const ranked = [rec('mid', NOW - days(5), 9), rec('new', NOW, 1), rec('old', NOW - days(30), 5)];
+    OmniEngine.order(ranked, sort);
+    assert.deepEqual(ids(ranked), ['mid', 'new', 'old'], sort);
+  }
+});
+
+test('order: exposes the supported sorts, relevance first (the default)', () => {
+  assert.deepEqual(Array.from(OmniEngine.SORTS), ['relevance', 'newest', 'oldest']);
+});
+
+test('search: a date sort shows the same matches, so the total is unchanged', () => {
+  const engine = engineWith(datedDocs());
+  const rel = engine.search('invoice', 100, { now: NOW });
+  const newest = engine.search('invoice', 100, { now: NOW, sort: 'newest' });
+  assert.ok(rel.total > 1);
+  assert.equal(newest.total, rel.total);
+  assert.deepEqual(ids(newest.results).sort(), ids(rel.results).sort());
+});
+
+test('search: pages of a date sort tile the date-ordered list with no gap or repeat', () => {
+  // The bug this pins (seen in PR #24): page 2 fetched without the sort came
+  // back in relevance order and was appended under a date-sorted page 1.
+  // Text scores differ (subject vs body hits) so relevance and date order differ.
+  const engine = engineWith(
+    Array.from({ length: 9 }, (_, i) =>
+      doc({
+        id: `m${i}`,
+        headerMessageId: `<m${i}@x>`,
+        subject: i % 2 ? 'release plan' : 'notes',
+        body: i % 2 ? '' : 'release plan attached',
+        date: NOW - days(i * 400),
+      }),
+    ),
+  );
+  const expected = ids(OmniEngine.order(engine.rank('release', { now: NOW }).ranked, 'oldest'));
+  assert.notDeepEqual(expected, ids(engine.rank('release', { now: NOW }).ranked));
+  const pages = [0, 4, 8].map((offset) => engine.search('release', 4, { now: NOW, sort: 'oldest', offset }));
+  assert.deepEqual(pages.flatMap((p) => ids(p.results)), expected);
+  const dates = pages.flatMap((p) => Array.from(p.results, (r) => r.date));
+  assert.deepEqual(dates, [...dates].sort((a, b) => a - b));
+});

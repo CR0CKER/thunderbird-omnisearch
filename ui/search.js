@@ -12,6 +12,7 @@
   const resultsMetaEl = $('resultsMeta');
   const chipsEl = $('chips');
   const loadingEl = $('loading');
+  const sortEl = $('sort');
 
   // Launched as the centered standalone window (background opens
   // ui/search.html#modal) rather than the toolbar-anchored popup. Enables
@@ -86,13 +87,21 @@
     if (!isModal || modalWinId == null) return;
     if (userSizedWindow) return; // their window, their height
     const maxContent = Math.min(560, Math.round((screen.availHeight || 900) * 0.7));
-    const content = Math.min(naturalContentHeight(maxContent), maxContent);
     const chrome = Math.max(0, window.outerHeight - window.innerHeight);
     // Grow to fit content (header on open, then results), floored so the window
     // never shrinks below its opening size. The loading hint is the field
     // placeholder (not a height-changing banner), so the empty/loading state
     // doesn't grow-then-shrink — that was the original flicker.
-    const target = Math.max(modalMinHeight, content + chrome + 2);
+    //
+    // The content area is also floored (OmniWindowFit.MIN_CONTENT_H) so the
+    // sort dropdown's list, which Thunderbird keeps inside the window, has room
+    // to show all its options — see lib/window-fit.js for the measurements.
+    const target = OmniWindowFit.targetHeight({
+      content: naturalContentHeight(maxContent),
+      chrome,
+      minOuter: modalMinHeight,
+      maxContent,
+    });
     if (Math.abs(target - window.outerHeight) <= 4) return; // ignore sub-pixel churn
     // Only change height — the window grows straight down from its anchored
     // position (set in background.js for the expanded height). We never move the
@@ -131,6 +140,22 @@
       return {};
     }
   }
+
+  // Result order (issue #26): relevance, newest first, oldest first. Kept in
+  // its own storage.local key rather than inside `settings`, because the options
+  // page read-modify-writes that whole object and would overwrite a change made
+  // here while it is open. runSearch() awaits sortReady, so the first search
+  // already uses the remembered order instead of flashing relevance first.
+  const SORT_KEY = 'searchSort';
+  const SORTS = ['relevance', 'newest', 'oldest']; // OmniEngine.SORTS, worker-side
+  const sortReady = (async () => {
+    try {
+      const stored = (await messenger.storage.local.get(SORT_KEY))[SORT_KEY];
+      if (SORTS.includes(stored)) sortEl.value = stored;
+    } catch (e) {
+      // Unreadable storage: stay on relevance rather than block searching.
+    }
+  })();
 
   function fmtDate(ms) {
     if (!ms) return '';
@@ -413,7 +438,7 @@
     resetPaging();
   }
 
-  function renderResults(reply, query) {
+  function renderResults(reply, query, sort) {
     const results = reply.results || [];
     const { errors, filters, applied } = reply;
     const freeText = reply.text || '';
@@ -450,6 +475,7 @@
     // diverge for the length of the 120ms debounce, and appending page 2 of a
     // different query onto page 1 of this one is silent nonsense.
     page.query = query;
+    page.sort = sort;
     page.shown = results.length;
     page.total = reply.total || results.length;
     page.hasMore = !!reply.hasMore;
@@ -549,7 +575,7 @@
   // `total` is what the old hard 100-cap hid: the count is now stated, so a
   // truncated result set is visibly truncated rather than silently so.
   const PAGE_SIZE = 100;
-  const emptyPage = () => ({ query: null, total: 0, shown: 0, hasMore: false, capped: false, loading: false, error: '' });
+  const emptyPage = () => ({ query: null, sort: null, total: 0, shown: 0, hasMore: false, capped: false, loading: false, error: '' });
   let page = emptyPage();
 
   function resetPaging() {
@@ -615,13 +641,16 @@
     if (page.loading || !page.hasMore || page.query == null) return;
     // The field has already moved on; the debounced search is about to replace
     // this list wholesale, so paging it now would only append the wrong rows.
-    if (queryInput.value !== page.query) return;
+    if (queryInput.value !== page.query || sortEl.value !== page.sort) return;
     page.loading = true;
     const seq = searchSeq; // a newer keystroke invalidates this page
     renderResultsFooter();
     let reply;
     try {
-      reply = await send({ type: 'search', query: page.query, limit: PAGE_SIZE, offset: page.shown });
+      // The sort travels with every page: if the worker's cache was dropped
+      // since page 1 (new mail), it re-ranks, and without the sort this page
+      // would come back in relevance order under a date-sorted list.
+      reply = await send({ type: 'search', query: page.query, sort: page.sort, limit: PAGE_SIZE, offset: page.shown });
     } catch (e) {
       page.loading = false;
       page.hasMore = false; // stop retrying on every scroll event
@@ -657,18 +686,21 @@
     // word typed during load/indexing searches automatically (no competing
     // in-flight request while loading).
     if (!ready) return;
-    const query = queryInput.value;
     const seq = ++searchSeq;
+    await sortReady;
+    if (seq !== searchSeq) return;
+    const query = queryInput.value;
+    const sort = sortEl.value;
     let reply;
     try {
-      reply = await send({ type: 'search', query, limit: PAGE_SIZE, offset: 0 });
+      reply = await send({ type: 'search', query, sort, limit: PAGE_SIZE, offset: 0 });
     } catch (e) {
       statusEl.textContent = 'Search backend not responding — reload the add-on (Remove + Load again). ' + (e && e.message ? e.message : '');
       return;
     }
     if (seq !== searchSeq) return; // a newer keystroke superseded this one
     if (reply && reply.type === 'results') {
-      renderResults(reply, query);
+      renderResults(reply, query, sort);
     }
     else emptyEl.textContent = 'No response from the index.';
   }
@@ -734,6 +766,21 @@
     syncQueryUi();
     if (debounce) clearTimeout(debounce);
     debounce = setTimeout(() => void runSearch(), 120);
+  });
+
+  // A new order re-runs the search from the top (offset 0): renderResults
+  // replaces the list, count and paging state together, so no page of the old
+  // order survives under the new one.
+  //
+  // The choice is saved as the default for every later session, and focus goes
+  // back to the search field: picking an order is a side trip, typing is the
+  // main task, and only the field should look active.
+  sortEl.addEventListener('change', () => {
+    messenger.storage.local.set({ [SORT_KEY]: sortEl.value }).catch((e) => {
+      console.error('[OmniSearch] could not save the sort order:', e);
+    });
+    queryInput.focus();
+    void runSearch();
   });
 
   clearBtn.addEventListener('click', () => {
