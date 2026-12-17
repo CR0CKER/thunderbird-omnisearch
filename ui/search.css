@@ -8,16 +8,27 @@
   --hover: #f0f6ff;
   --chip-bg: #eef1f5;
   --chip-hover: #dde2e9;
+  /* Inputs and buttons. Same as the window in light mode for now (Thunderbird's
+     light palette not yet measured). */
+  --field: var(--bg);
 }
+/* Dark: Thunderbird's own neutral greys (measured 2026-12-16 from its built-in
+   "System theme", dark: panes #27272a, message list #18181b; the zinc scale)
+   instead of Firefox's purple-tinted #1c1b22, so the window looks like part of
+   the app. The window takes the pane colour, fields and buttons the list
+   colour. Contrast: fg >= 13.5:1, muted >= 4.69:1 on every surface it sits on
+   (hover #323236 and chip #36363b chosen for that; muted on #3f3f46 would be
+   4.07, so #3f3f46 is only ever under full-strength text). */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1c1b22;
-    --fg: #f0f0f4;
-    --muted: #a8a8b3;
-    --border: #38383d;
-    --hover: #2a2a33;
-    --chip-bg: #2b2b34;
-    --chip-hover: #3a3a45;
+    --bg: #27272a;
+    --field: #18181b;
+    --fg: #f4f4f5;
+    --muted: #a1a1aa;
+    --border: #3f3f46;
+    --hover: #323236;
+    --chip-bg: #36363b; /* muted text (hint <code>) 4.69:1 here */
+    --chip-hover: #3f3f46;
   }
 }
 
@@ -61,7 +72,7 @@ header {
      it finds. */
   font-size: 14px;
   color: var(--fg);
-  background: var(--bg);
+  background: var(--field);
   border: 1px solid var(--border);
   border-radius: 999px;
 }
@@ -98,7 +109,7 @@ button {
   padding: 8px 12px;
   font-size: 13px;
   color: var(--fg);
-  background: var(--bg);
+  background: var(--field);
   border: 1px solid var(--border);
   border-radius: 8px;
   cursor: pointer;
@@ -114,17 +125,37 @@ button:hover { background: var(--hover); }
    label already names the order. */
 .sort-pill {
   height: 36px;
-  padding: 0 10px;
+  /* Native arrow off (appearance: none): Thunderbird places it regardless of
+     padding, hard against the rounded end. .sort-wrap::after draws ours; the
+     right padding reserves its room. */
+  appearance: none;
+  padding: 0 32px 0 14px;
   font: inherit;
   font-size: 12px;
   color: var(--fg);
-  background: var(--bg);
+  background: var(--field);
   border: 1px solid var(--border);
   border-radius: 18px;
   color-scheme: light dark;
   cursor: pointer;
 }
 .sort-pill:hover { background: var(--hover); }
+/* The dropdown's chevron. A <select> cannot carry a pseudo-element, hence the
+   wrapper. Drawn as a mask over currentColor so it follows light/dark mode;
+   pointer-events: none so clicks reach the select underneath. */
+.sort-wrap { position: relative; display: inline-flex; }
+.sort-wrap::after {
+  content: '';
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  background-color: var(--muted);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 3.5 5 7l3.5-3.5' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+}
 .sort-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 .icon-btn {
