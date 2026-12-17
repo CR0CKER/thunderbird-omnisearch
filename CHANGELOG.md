@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project uses the `major.minor.patch` version in `manifest.json`.
 Changelog tracking begins at the 0.4.x series; for earlier history see the git log.
 
-## [Unreleased]
+## [0.10.0] - 2026-12-17
 
 ### Added
 
